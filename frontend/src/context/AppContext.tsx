@@ -37,6 +37,7 @@ type AppContextType = {
     React.SetStateAction<{ eventTypes: string[]; objectTypes: string[] }>
   >;
   handleExtraction: () => Promise<void>;
+  reloadData: () => Promise<void>;
 };
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -123,22 +124,28 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
       .finally(() => setIsLoadingContent(false));
   }, [jsonUrl]);
 
-  useEffect(() => {
+  // Loads modules and courses from the backend. Called on start-up and again
+  // after the database connection changes, so the lists match the new database.
+  const reloadData = useCallback(async () => {
     setIsLoading(true);
-    const fetchModules = async () => {
-      try {
-        const [moduleResp, courseResp] = await Promise.all([
-          getModules(),
-          getCourses(),
-        ]);
-        setModules(moduleResp);
-        setCourses(courseResp);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchModules();
+    try {
+      const [moduleResp, courseResp] = await Promise.all([
+        getModules(),
+        getCourses(),
+      ]);
+      setModules(moduleResp);
+      setCourses(courseResp);
+      // Drop selections that do not exist in the (possibly new) database.
+      const courseIds = new Set(courseResp.map((c) => `${c.id}`));
+      setSelectedCourses((prev) => prev.filter((id) => courseIds.has(id)));
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    reloadData();
+  }, [reloadData]);
 
   return (
     <AppContext.Provider
@@ -161,6 +168,7 @@ const AppProvider = ({ children }: { children: React.ReactNode }) => {
         tableFilters,
         setTableFilters,
         handleExtraction,
+        reloadData,
       }}
     >
       {children}

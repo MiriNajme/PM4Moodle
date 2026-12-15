@@ -50,7 +50,10 @@ services:
     build:
       context: ./frontend
       args:
-        VITE_API_BASE_URL: http://localhost:5000/api
+        # Address the browser uses to reach the backend. Set VITE_API_BASE_URL
+        # in .env when you open the app from another machine, e.g.
+        # http://myserver:5000/api. Rebuild the frontend after changing it.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:5000/api}
     container_name: pm4moodle-frontend
     ports:
       - "8080:80"

@@ -3,8 +3,10 @@ import { Button, Callout, Dialog, Flex, Text, TextField } from "@radix-ui/themes
 import React, { useCallback, useEffect, useState } from "react";
 import { getDbConfig, saveDbConfig, type DbConfigModel } from "../services";
 import Spinner from "./ui/Spinner";
+import { useAppContext } from "../context/useAppContext";
 
 const DbConfigurationModal = React.memo(() => {
+  const { reloadData } = useAppContext();
   const [dbConfig, setDbConfig] = useState<DbConfigModel>({
     host: "localhost",
     port: 3306,
@@ -35,6 +37,8 @@ const DbConfigurationModal = React.memo(() => {
       await saveDbConfig(dbConfig);
       setOpen(false);
       setShowSuccess(true);
+      // Fetch courses and modules again from the newly configured database.
+      await reloadData();
     } catch (err) {
       setError(
         err instanceof Error
@@ -44,7 +48,7 @@ const DbConfigurationModal = React.memo(() => {
     } finally {
       setIsSaving(false);
     }
-  }, [dbConfig]);
+  }, [dbConfig, reloadData]);
 
   useEffect(() => {
     const fetchDbConfig = async () => {
